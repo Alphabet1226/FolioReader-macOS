@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserdata/
+dist/
+*.p12
+*.cer
+*.key
+*.pem
+*.mobileprovision
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
