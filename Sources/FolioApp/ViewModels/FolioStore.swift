@@ -116,6 +116,8 @@ public final class FolioStore: ObservableObject {
         feedStatsMap = db.fetchFeedStats()
         if let ino = db.loadJSON("inoreader_config", as: InoreaderConfig.self) {
             inoreaderConfig = ino
+            // Rewrite once so legacy client_login fields (password / auth token) are dropped from disk.
+            db.saveJSON("inoreader_config", value: ino)
         }
         if let dav = db.loadJSON("webdav_config", as: WebDAVConfig.self) {
             webdavConfig = dav
@@ -785,14 +787,8 @@ public final class FolioStore: ObservableObject {
     }
 
     public func saveInoreaderConfig(_ next: InoreaderConfig) {
-        var cleaned = next
-        let credsChanged = inoreaderConfig.email != next.email || inoreaderConfig.password != next.password ||
-            inoreaderConfig.appId != next.appId || inoreaderConfig.appKey != next.appKey
-        if credsChanged && next.authMode == .clientLogin {
-            cleaned.clientLoginAuthToken = ""
-        }
-        inoreaderConfig = cleaned
-        db.saveJSON("inoreader_config", value: cleaned)
+        inoreaderConfig = next
+        db.saveJSON("inoreader_config", value: next)
     }
 
     public func saveWebDAVConfig(_ next: WebDAVConfig) {

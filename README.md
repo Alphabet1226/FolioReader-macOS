@@ -38,6 +38,16 @@ Folio Reader solves this directly inside the reading flow:
 
 ---
 
+## Inoreader Access Status
+
+Folio Reader syncs with Inoreader exclusively through **OAuth 2.0** (loopback redirect `http://localhost:19482/callback`, scopes `read write`, automatic `refresh_token` renewal). Inoreader account passwords are never requested or stored.
+
+- **Pro / Team accounts — available now.** Create an application in Inoreader under **Preferences → Developer API → New application**, then paste its **App ID** and **App Key** into Folio Reader's *Settings → Inoreader* and click **Authorize with Inoreader** (labeled `通过 Inoreader 授权` in the Chinese UI).
+- **Free accounts — requested.** Inoreader currently limits API access to Pro / Team plans. Folio Reader has applied to Inoreader for a public OAuth application under their developer-portal exception for platforms Inoreader does not cover (macOS), so that Free-plan accounts can sign in too — with Free-plan limits enforced in the app and an "Upgrade to Inoreader Pro" link for Pro features.
+- **Add your +1:** [Inoreader sync for Free accounts on macOS](https://github.com/Alphabet1226/FolioReader-macOS/discussions/1) — replies to this thread are shared with the Inoreader team as evidence of demand.
+
+---
+
 ## Screenshots
 
 ### 1. Editorial 3-Column Sanctuary (Warm Paper Theme)
@@ -60,16 +70,11 @@ Tracks active reading time (automatically excluding idle/background windows), CJ
 
 ![Reading Insights and 52-Week Heatmap](docs/screenshots/04-reading-heatmap.png)
 
-### 5. Inoreader OAuth 2.0 Integration
-Supports Inoreader OAuth 2.0 Web Authorization (`http://localhost:19482/callback`), automatic `refresh_token` renewal, ClientLogin, and Bearer Token sync.
-
-![Inoreader OAuth 2.0 Configuration](docs/screenshots/05-inoreader-oauth.png)
-
 ---
 
 ## Key Features
 
-- **Inoreader Sync**: Pulls folders, subscriptions, and article streams (with configurable `50 / 100 / 250 / 500` sync limits and continuation paging) and writes read/starred states back to Inoreader via REST API v0 (`https://www.inoreader.com/reader/api/0/...`).
+- **Inoreader Sync (OAuth 2.0)**: Signs in through Inoreader's OAuth 2.0 consent page (`http://localhost:19482/callback`) with automatic `refresh_token` renewal, pulls folders, subscriptions, and article streams (configurable `50 / 100 / 250 / 500` sync limits and continuation paging), and writes read/starred states back via REST API v0 (`https://www.inoreader.com/reader/api/0/...`).
 - **4 Synchronized Paper Themes + System Appearance**: *Warm Paper*, *Pure Alabaster*, *Sepia Dusk*, and *Obsidian OLED*, plus `Follow System Theme`.
 - **Keyboard-First macOS Triage**: `J` / `K` or `←` / `→` to navigate, `M` to toggle read, `S` to star, `F` to extract/restore full text, `⌘R` to sync, `⌘⌥1` for Filter Studio, `⌘⌥2` for Reading Insights.
 - **Readability Full-Text & Video Support**: Per-feed automatic full-text extraction with duplicate-title stripping, plus native `AVKit` / `WKWebView` video & RSS enclosure playback.
@@ -107,7 +112,7 @@ FOLIO_SIGN_IDENTITY="Developer ID Application: Your Name" bash Scripts/build_mac
 
 ## Privacy & Security
 
-- **No hardcoded API keys, secrets, or telemetry.** All OAuth credentials, tokens, feeds, and filter rules are stored strictly locally in `~/Library/Application Support/FolioReader/folio.sqlite`.
+- **No hardcoded API keys, secrets, or telemetry.** All OAuth credentials, tokens, feeds, and filter rules are stored strictly locally in `~/Library/Application Support/FolioReader/folio.sqlite`. Inoreader account passwords are never requested or stored.
 - Network requests are made solely to the RSS/Atom/JSON feed URLs you subscribe to, Inoreader (`https://www.inoreader.com`) when enabled, or your own WebDAV endpoint if configured.
 
 ---

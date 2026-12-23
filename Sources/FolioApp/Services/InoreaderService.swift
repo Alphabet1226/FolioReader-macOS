@@ -130,47 +130,6 @@ public final class InoreaderService {
         )
     }
 
-    public func authenticateClientLogin(config: InoreaderConfig) async throws -> String {
-        let email = config.email.trimmingCharacters(in: .whitespacesAndNewlines)
-        let appId = config.appId.trimmingCharacters(in: .whitespacesAndNewlines)
-        let appKey = config.appKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !email.isEmpty, !config.password.isEmpty else {
-            throw InoreaderError.missingCredentials("请先填写 Inoreader 邮箱和密码")
-        }
-        guard !appId.isEmpty, !appKey.isEmpty else {
-            throw InoreaderError.missingCredentials("Inoreader API 要求必填 App ID 和 App Key（否则接口会返回 HTTP 403）")
-        }
-        guard let url = URL(string: "\(baseURL)/accounts/ClientLogin") else {
-            throw InoreaderError.invalidResponse
-        }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue(appId, forHTTPHeaderField: "AppId")
-        req.setValue(appKey, forHTTPHeaderField: "AppKey")
-
-        var comps = URLComponents()
-        comps.queryItems = [
-            URLQueryItem(name: "Email", value: email),
-            URLQueryItem(name: "Passwd", value: config.password)
-        ]
-        req.httpBody = comps.percentEncodedQuery?.data(using: .utf8)
-
-        let (data, resp) = try await session.data(for: req)
-        let http = resp as? HTTPURLResponse
-        let body = String(data: data, encoding: .utf8) ?? ""
-        guard let status = http?.statusCode, (200...299).contains(status) else {
-            throw InoreaderError.authFailed(body.isEmpty ? "HTTP \(http?.statusCode ?? 0)" : String(body.prefix(120)))
-        }
-        for line in body.components(separatedBy: .newlines) {
-            if line.hasPrefix("Auth=") {
-                return String(line.dropFirst(5)).trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-        }
-        throw InoreaderError.authFailed("响应中未找到 Auth Token")
-    }
-
     private func authorizedRequest(url: URL, config: InoreaderConfig, method: String = "GET") throws -> URLRequest {
         var req = URLRequest(url: url)
         req.httpMethod = method
@@ -180,26 +139,15 @@ public final class InoreaderService {
         if !appId.isEmpty { req.setValue(appId, forHTTPHeaderField: "AppId") }
         if !appKey.isEmpty { req.setValue(appKey, forHTTPHeaderField: "AppKey") }
 
-        switch config.authMode {
-        case .webOAuth, .bearerToken:
-            let token = config.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !token.isEmpty else { throw InoreaderError.missingCredentials("请先完成网页授权或填写 Token") }
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        case .clientLogin:
-            let auth = config.clientLoginAuthToken.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !auth.isEmpty else { throw InoreaderError.missingCredentials("请先填写 Inoreader 登录凭据") }
-            req.setValue("GoogleLogin auth=\(auth)", forHTTPHeaderField: "Authorization")
-        }
+        let token = config.accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw InoreaderError.missingCredentials("请先完成 Inoreader OAuth 2.0 授权或填写 Access Token") }
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return req
     }
 
     private func ensureFreshAuth(_ config: InoreaderConfig, forceRefresh: Bool = false) async throws -> InoreaderConfig {
         var active = config
         switch active.authMode {
-        case .clientLogin:
-            if forceRefresh || active.clientLoginAuthToken.isEmpty {
-                active.clientLoginAuthToken = try await authenticateClientLogin(config: active)
-            }
         case .webOAuth:
             let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
             let expired = active.tokenExpiresAt > 0 && nowMs >= active.tokenExpiresAt - 120_000
@@ -220,8 +168,8 @@ public final class InoreaderService {
         let feeds: [Feed]
         do {
             feeds = try await fetchSubscriptions(config: active, existingFeeds: existingFeeds)
-        } catch InoreaderError.httpError(let code, _) where (code == 401 || (code == 403 && active.authMode == .clientLogin)) {
-            if active.authMode == .clientLogin || !active.refreshToken.isEmpty {
+        } catch InoreaderError.httpError(let code, _) where code == 401 {
+            if !active.refreshToken.isEmpty {
                 active = try await ensureFreshAuth(active, forceRefresh: true)
                 feeds = try await fetchSubscriptions(config: active, existingFeeds: existingFeeds)
             } else {

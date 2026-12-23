@@ -311,13 +311,11 @@ public enum ReaderFontWeightOption: Int, CaseIterable, Hashable {
 
 public enum InoreaderAuthMode: String, Codable, CaseIterable, Hashable {
     case webOAuth = "web_oauth"
-    case clientLogin = "client_login"
     case bearerToken = "bearer_token"
 
     public var displayName: String {
         switch self {
-        case .webOAuth: return "网页授权"
-        case .clientLogin: return "账号密码"
+        case .webOAuth: return "OAuth 2.0"
         case .bearerToken: return "Token"
         }
     }
@@ -332,9 +330,6 @@ public struct InoreaderConfig: Codable, Hashable {
     public var accessToken: String = ""
     public var refreshToken: String = ""
     public var tokenExpiresAt: Int64 = 0
-    public var email: String = ""
-    public var password: String = ""
-    public var clientLoginAuthToken: String = ""
     public var lastSyncedAt: Int64 = 0
 
     public init() {}
@@ -342,16 +337,20 @@ public struct InoreaderConfig: Codable, Hashable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
-        authMode = try c.decodeIfPresent(InoreaderAuthMode.self, forKey: .authMode) ?? .webOAuth
+        // Older builds stored a "client_login" mode and credentials; fall back to OAuth 2.0
+        // and ignore the legacy email / password / token fields.
+        if let rawMode = try? c.decodeIfPresent(String.self, forKey: .authMode),
+           let mode = InoreaderAuthMode(rawValue: rawMode) {
+            authMode = mode
+        } else {
+            authMode = .webOAuth
+        }
         appId = try c.decodeIfPresent(String.self, forKey: .appId) ?? ""
         appKey = try c.decodeIfPresent(String.self, forKey: .appKey) ?? ""
         redirectUri = try c.decodeIfPresent(String.self, forKey: .redirectUri) ?? "http://localhost:19482/callback"
         accessToken = try c.decodeIfPresent(String.self, forKey: .accessToken) ?? ""
         refreshToken = try c.decodeIfPresent(String.self, forKey: .refreshToken) ?? ""
         tokenExpiresAt = try c.decodeIfPresent(Int64.self, forKey: .tokenExpiresAt) ?? 0
-        email = try c.decodeIfPresent(String.self, forKey: .email) ?? ""
-        password = try c.decodeIfPresent(String.self, forKey: .password) ?? ""
-        clientLoginAuthToken = try c.decodeIfPresent(String.self, forKey: .clientLoginAuthToken) ?? ""
         lastSyncedAt = try c.decodeIfPresent(Int64.self, forKey: .lastSyncedAt) ?? 0
     }
 }

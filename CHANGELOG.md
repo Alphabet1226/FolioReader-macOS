@@ -2,6 +2,15 @@
 
 All notable changes to **Folio Reader for macOS** (`Folio 阅笺`) are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **OAuth 2.0-only Inoreader sign-in**: Removed the legacy ClientLogin (email/password) mode from the Inoreader settings page and sync code. Inoreader sync now uses OAuth 2.0 web authorization (loopback redirect `http://localhost:19482/callback`) with automatic `refresh_token` renewal, or a manually supplied access token. Legacy `client_login` configs fall back to OAuth 2.0 and stored passwords are dropped on load.
+- **README**: Added an [Inoreader Access Status](README.md#inoreader-access-status) section (Pro/Team available now; Free-plan access requested from Inoreader) plus the public [+1 discussion](https://github.com/Alphabet1226/FolioReader-macOS/discussions/1); removed the stale Inoreader settings screenshot.
+
+### Removed
+- ClientLogin authentication (`/accounts/ClientLogin`), account email/password fields, and the stored `client_login` token from `InoreaderConfig`.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added & Improved

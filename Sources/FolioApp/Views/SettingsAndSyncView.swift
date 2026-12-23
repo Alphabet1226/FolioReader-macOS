@@ -92,19 +92,27 @@ public struct SettingsAndSyncView: View {
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundColor(p.inkPrimary)
                 Spacer()
-                if let devUrl = URL(string: "https://www.inoreader.com/preferences/developer") {
-                    Link("开发者页 ↗", destination: devUrl)
+                if let devUrl = URL(string: "https://www.inoreader.com/preferences/other") {
+                    Link("开发者设置 ↗", destination: devUrl)
                         .font(.system(size: 12))
                         .foregroundColor(p.accent)
                 }
             }
 
-            Picker("认证方式", selection: $inoreaderDraft.authMode) {
-                ForEach(InoreaderAuthMode.allCases, id: \.self) { m in
-                    Text(m.displayName).tag(m)
+            VStack(alignment: .leading, spacing: 6) {
+                Picker("认证方式", selection: $inoreaderDraft.authMode) {
+                    ForEach(InoreaderAuthMode.allCases, id: \.self) { m in
+                        Text(m.displayName).tag(m)
+                    }
                 }
+                .pickerStyle(.segmented)
+
+                Text(inoreaderDraft.authMode == .webOAuth
+                     ? "通过 Inoreader 官方 OAuth 2.0 网页授权登录，应用不保存账号密码。"
+                     : "手动填写已有的 Inoreader Access Token（高级用法）。")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(p.inkMuted)
             }
-            .pickerStyle(.segmented)
 
             labeledField(inoreaderDraft.authMode == .bearerToken ? "App ID" : "App ID (必填)", text: $inoreaderDraft.appId, placeholder: "1000001234", palette: p)
             labeledField(inoreaderDraft.authMode == .bearerToken ? "App Key" : "App Key (必填)", text: $inoreaderDraft.appKey, placeholder: "AppKey", palette: p)
@@ -114,7 +122,7 @@ public struct SettingsAndSyncView: View {
 
                 if !inoreaderDraft.accessToken.isEmpty {
                     HStack {
-                        Text("已获取网页授权 Token")
+                        Text("已获取 OAuth 2.0 Token")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(p.success)
                         Spacer()
@@ -135,7 +143,7 @@ public struct SettingsAndSyncView: View {
 
                 HStack {
                     Spacer()
-                    Button(store.isAuthorizingInoreader ? "等待网页授权…" : "前往网页授权") {
+                    Button(store.isAuthorizingInoreader ? "等待授权…" : "通过 Inoreader 授权") {
                         inoreaderDraft.isEnabled = true
                         inoreaderDraft.authMode = .webOAuth
                         store.startInoreaderWebOAuth(config: inoreaderDraft)
@@ -161,12 +169,8 @@ public struct SettingsAndSyncView: View {
                         .background(RoundedRectangle(cornerRadius: 8).fill(p.elevated))
                     }
                 }
-            } else if inoreaderDraft.authMode == .bearerToken {
-                labeledField("Access Token", text: $inoreaderDraft.accessToken, placeholder: "Bearer Token", isSecure: true, palette: p)
-                saveAndSyncRow(palette: p)
             } else {
-                labeledField("邮箱", text: $inoreaderDraft.email, placeholder: "name@example.com", palette: p)
-                labeledField("密码", text: $inoreaderDraft.password, placeholder: "密码", isSecure: true, palette: p)
+                labeledField("Access Token", text: $inoreaderDraft.accessToken, placeholder: "Bearer Token", isSecure: true, palette: p)
                 saveAndSyncRow(palette: p)
             }
         }
@@ -182,9 +186,6 @@ public struct SettingsAndSyncView: View {
             Spacer()
             Button("保存并同步") {
                 inoreaderDraft.isEnabled = true
-                if inoreaderDraft.authMode == .clientLogin {
-                    inoreaderDraft.clientLoginAuthToken = ""
-                }
                 store.saveInoreaderConfig(inoreaderDraft)
                 Task { await store.syncAllFeeds() }
             }
